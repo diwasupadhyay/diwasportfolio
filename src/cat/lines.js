@@ -9,7 +9,7 @@ export const LINES = {
   stalk: ["It hasn't seen me yet", 'Shh', 'Closer, closer'], chase: ['Come back here!', 'Wait for me!'], maul: ['Got you!', 'Gotcha!'],
   bat: ['Boop', 'Off you go'], miss: ['I meant to do that', 'You saw nothing'], dribble: ['Moving day', 'This belongs over here'],
   held: ['Throw it! Throw it!', 'Are you going to throw that?'], wake: ['What did I miss?', 'I was only resting my eyes'],
-  spin: ['Nearly got it', 'Who keeps following me?'], loaf: ["I'm a loaf now", "Don't mind me"], rake: ['Just doing my nails', 'This is very good wool'],
+  zoom: ['Zoooom!', 'No time to explain'], knead: ['Making biscuits', 'Do not disturb the chef'], dance: ['I like this one', 'Dance break'], scratch: ['Itchy ear', 'Ahh, there'], loaf: ["I'm a loaf now", "Don't mind me"], rake: ['Just doing my nails', 'This is very good wool'],
   yawn: ['It is a long day, being a cat'], watch: ['Did something move?', 'What was that?'], climb: ['Up we go'],
   'sit hero': ["Pet me, I'm right here", 'I live here', 'Try scrolling. It all unravels'], 'sit foot': ['You came all this way!', "That's the end of the yarn", 'Pet me before you go'],
   'sit named': ['Nice name, NAME', 'NAME looks good in wool', "I'm keeping this one, NAME"],

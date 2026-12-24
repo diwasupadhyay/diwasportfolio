@@ -89,8 +89,8 @@ export const SHAPES = {
     p.line(m - h * 0.55, q.t - h * 0.8); p.arc(m - h * 0.55 - 7, q.t - h * 0.8 - 8, 11, 0.8, 0.8 - Math.PI * 2); p.line(m, q.t);
   },
   pad(p, q) {
-    // spiral binding along the top
-    const n = Math.max(5, Math.round((q.r - q.l) / 62)), gap = (q.r - q.l - 60) / n;
+    // spiral binding along the top, half of it either side of the middle
+    const n = 2 * Math.max(2, Math.round((q.r - q.l) / 124)), gap = (q.r - q.l - 60) / n;
     const m = (q.l + q.r) / 2;
     const rings = (from, to) => {
       const count = Math.round((to - from) / gap);

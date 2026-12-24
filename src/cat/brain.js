@@ -4,11 +4,11 @@
    That is the whole guarantee: there is no way to stay anywhere for good. `leave` waits for the room to
    take it away, or for `stay`. */
 export const LIMIT = {
-  arrive: 2.5, leave: 1.3, look: 1.6, walk: 9, sit: 4, watch: 4.5, groom: 4.2, stretch: 1.9, yawn: 1.7, nap: 10,
+  arrive: 2.5, leave: 1.3, look: 1.6, walk: 14, sit: 4, watch: 4.5, groom: 4.2, stretch: 1.9, yawn: 1.7, nap: 10,
   follow: 5, chase: 14, stalk: 20, pounce: 0.75, bat: 0.75, maul: 2.6, go: 9, rake: 2.8, climb: 5, claw: 2.8, drop: 1.4, pet: 6,
   near: 9, crouch: 0.42, leap: 0.95, land: 0.34, hail: 2.4, reach: 3,
   scale: 7, tear: 2.2, proud: 2.4, startle: 0.8,
-  loaf: 8, belly: 3.4, spin: 2.2, sneeze: 1.3, beg: 5.2, seek: 9, show: 5.4, teach: 6, cheer: 3.4, hug: 7, dribble: 5,
+  loaf: 8, belly: 3.4, knead: 3.2, dance: 3, scratch: 2.4, sneeze: 1.3, zoom: 5, beg: 5.2, seek: 9, show: 5.4, teach: 6, cheer: 3.4, hug: 7, dribble: 5,
   mount: 0.62, slip: 1.1, fumble: 1.2, tangled: 3.6,
 };
 const TURN_REST = 0.45; // seconds before it may turn round again
@@ -20,7 +20,7 @@ const OOPS = 0.12; // how often a climb or a jump goes wrong
 /* The cat that lives on the menu bar (Cat.jsx) puts `take` here, and a room calls it when the cat comes home. */
 export const bar = { size: 0.6, take: null };
 export const STEPS = [0.055, 0.25, 0.5, 0.9]; // how much of the name has to be coloured before it says something
-const TIRED = new Set(['sit', 'look', 'watch', 'loaf', 'groom', 'nap', 'yawn', 'walk', 'go']); // what it will get up from to ask for a name
+const TIRED = new Set(['sit', 'look', 'watch', 'loaf', 'groom', 'nap', 'yawn', 'walk', 'go', 'knead', 'dance', 'scratch']); // what it will get up from to ask for a name
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -39,12 +39,12 @@ export function createCat(world, random = Math.random) {
   const between = (a, b) => a + random() * (b - a);
   const cat = {
     x: 0, y: 0, dir: 1, lift: 0, speed: 0, walked: 0, state: 'sit', t: 0, span: 1.5, turned: 9,
-    goal: null, post: null, stroke: 0, from: null, dock: null, forced: 0, ledge: null, hop: null, path: [], then: 'look', cling: false, away: false, ask: false, act: null, k: 0, pitch: 0, small: 0, begIn: 5, tipIn: 2, tip: null, teachIn: 9, step: 0, pets: 0, errand: false, interest: 1, asked: 9, petted: 9, queue: ['rake', 'groom', 'perch', 'watch', 'climb', 'stretch', 'nap'],
+    goal: null, post: null, stroke: 0, from: null, dock: null, forced: 0, ledge: null, hop: null, path: [], then: 'look', cling: false, away: false, ask: false, act: null, k: 0, pitch: 0, small: 0, begIn: 5, tipIn: 2, tip: null, teachIn: 9, step: 0, pets: 0, errand: false, interest: 1, asked: 9, petted: 9, there: false, queue: ['stalk', 'rake', 'groom', 'perch', 'watch', 'climb', 'stretch', 'nap'],
   };
   // no two visits alike: another order of events, and another temper
   cat.queue.sort(() => random() - 0.5);
   const temper = {}, mood = (what) => (temper[what] ??= between(0.4, 1.9));
-  const ball = { x: 0, y: 0, vx: 0, vy: 0, held: false, wear: 0, torn: 0 };
+  const ball = { x: 0, y: 0, vx: 0, vy: 0, held: false, wear: 0.45, torn: 0 }; // wear: 0 to 1, how much it would like to tear it
   const mouse = { x: 0, y: 0, on: false, idle: 99, fast: 0 };
 
   // what it is standing on, and how far it can go there
@@ -61,28 +61,37 @@ export function createCat(world, random = Math.random) {
     return p;
   };
 
-  const face = (x) => {
-    const dir = x < cat.x ? -1 : 1;
-    if (dir === cat.dir || Math.abs(x - cat.x) < 26 * world.size() || cat.turned < TURN_REST) return;
-    cat.dir = dir;
+  const behind = (x) => (x < cat.x ? -1 : 1) !== cat.dir && Math.abs(x - cat.x) >= 26 * world.size();
+  const face = (x, rest = TURN_REST) => {
+    if (!behind(x) || cat.turned < rest) return;
+    cat.dir = -cat.dir;
     cat.turned = 0;
   };
 
   /* walks with a little weight: speeds up, slows down before it gets there. True on arrival. */
-  const steer = (x, y, pace, stop, dt) => {
+  const steer = (x, y, pace, stop, dt, rest) => {
     const { l, r, t, b } = room(), s = world.size();
     x = clamp(x, l, r);
     y = under() ?? clamp(y, t, b);
     const dx = x - cat.x, dy = y - cat.y, gap = Math.hypot(dx, dy) - stop;
     if (gap < 3) { cat.speed = 0; return true; }
+    face(x, rest);
+    if (!cat.turned) cat.speed = 0;
+    if (behind(x)) { cat.speed = 0; return false; } // too soon to turn round, and it does not walk backwards
     cat.speed += (Math.min(pace * s, 30 * s + gap * 3.2) - cat.speed) * (1 - Math.exp(-dt * 6));
     const step = Math.min(gap, cat.speed * dt), d = gap + stop;
     cat.x += (dx / d) * step;
     cat.y += (dy / d) * step;
     cat.walked += step / s;
-    face(x);
     world.print(cat, dx / d, dy / d);
     return false;
+  };
+  /* goes up to something that is waved about, and stays put until that is well away again. True when it is there. */
+  const heel = (x, y, gap, pace, dt) => {
+    const s = world.size(), off = Math.hypot(x - cat.x, under() === null ? y - cat.y : 0) / s;
+    cat.there = off < (cat.there ? 170 : gap) || steer(x, y, pace, (gap - 6) * s, dt, 1.2);
+    if (cat.there) { cat.speed = 0; face(x, 1.2); } // not worth spinning round for
+    return cat.there;
   };
 
   const gap = (x, a) => Math.max(a.l - x, x - a.r, 0);
@@ -178,9 +187,9 @@ export function createCat(world, random = Math.random) {
   const fall = () => { cat.path = [{ ledge: cat.below ?? null }]; cat.then = 'groom'; cat.miss = true; advance(); };
 
   const enter = (state, span) => {
-    if (cat.ledge && ['chase', 'stalk', 'follow', 'go'].includes(state)) return travel(null, state);
+    if (cat.ledge && ['chase', 'stalk', 'follow', 'go', 'zoom'].includes(state)) return travel(null, state);
     if (!TRAVEL.has(state)) { cat.errand = false; if (state !== 'beg' || !cat.cling) { cat.path = []; cat.cling = false; } }
-    cat.act = null; cat.pitch = 0;
+    cat.act = null; cat.pitch = 0; cat.there = false;
     if (cat.state === 'climb' || cat.state === 'claw') { if (state !== 'climb' && state !== 'claw' && state !== 'slip' && state !== 'leave') { cat.after = state === 'chase' || state === 'pet' ? state : 'look'; state = 'drop'; } }
     cat.state = state;
     cat.t = 0;
@@ -188,10 +197,12 @@ export function createCat(world, random = Math.random) {
     cat.lift = 0;
     cat.span = Math.min(LIMIT[state], span ?? LIMIT[state]);
     if (!MOVES.has(state)) cat.speed = 0;
-    if (state === 'show') cat.how = cat.tip.ledge ? 'down' : 'up';
+    if (state === 'show') { cat.how = cat.tip.ledge ? 'down' : 'up'; cat.tipIn = between(45, 90); }
+    if (state === 'seek') cat.goal = [cat.tip.x - (cat.tip.x < cat.x ? -1 : 1) * 32 * world.size(), cat.y];
     if (state === 'teach') cat.teachIn = between(40, 95);
     if (state === 'beg') { cat.begIn = between(45, 100); cat.how = Math.floor(random() * 3); } // taps, scratches, or sways and stares
     if (state === 'walk') cat.goal = spot();
+    if (state === 'zoom') cat.goal = [spot(), spot(), spot(), spot()].sort((a, b) => Math.abs(b[0] - cat.x) - Math.abs(a[0] - cat.x))[0]; // right across the room
     if (state === 'go') {
       const posts = world.posts();
       cat.post = cat.want === 'teach' ? cat.lesson : posts[Math.floor(random() * posts.length)] ?? null;
@@ -206,17 +217,36 @@ export function createCat(world, random = Math.random) {
     if (state === 'mount') cat.dir = cat.hop.x < cat.x ? -1 : 1;
     if (state === 'crouch') { cat.dir = cat.hop.x < cat.x ? -1 : 1; cat.turned = 0; }
     if (['mount', 'fumble', 'tangled'].includes(state) || state === 'drop' || state === 'leap' || state === 'pounce' || state === 'arrive' || state === 'leave') cat.from = [cat.x, cat.y];
-    if (state === 'pounce') cat.goal = [ball.x - cat.dir * REACH * 0.7 * world.size(), world.floor() ?? ball.y + 20 * world.size()];
+    if (state === 'pounce') { const x = ball.x - cat.dir * REACH * 0.7 * world.size(); cat.goal = [(x - cat.x) * cat.dir > 0 ? x : cat.x, world.floor() ?? ball.y + 20 * world.size()]; }
     if (state === 'pounce' && (cat.miss = random() < 0.14)) cat.goal[0] += cat.dir * 90 * world.size(); // right over it
     if (state === 'dribble') { const { l, r } = world.box(), far = 90 * world.size(); cat.goal = [clamp(cat.x + cat.dir * between(160, 420) * world.size(), l + far, r - far), cat.y]; }
-    if (state === 'drop') cat.goal = [cat.x - cat.dir * 26 * world.size(), clamp(cat.post.foot + 24 * world.size(), 0, world.box().b)];
+    if (state === 'drop') { cat.dir = -cat.dir; cat.turned = 0; cat.goal = [cat.x + cat.dir * 26 * world.size(), clamp(cat.post.foot + 24 * world.size(), 0, world.box().b)]; }
   };
-  const MOVES = new Set(['dribble', 'seek', 'near', 'walk', 'follow', 'chase', 'stalk', 'go']);
+  const MOVES = new Set(['zoom', 'dribble', 'seek', 'near', 'walk', 'follow', 'chase', 'stalk', 'go']);
   const rest = () => ({ sit: between(1.6, 3.6), groom: between(2.4, 4.2), nap: between(6, 10), loaf: between(4, 8), watch: between(2.2, 4.4), look: between(0.6, 1.4), reach: between(1.8, 3) });
 
   const begging = () => cat.begIn <= 0 && !cat.ask && world.talks?.() && world.invite?.();
 
   const pointing = () => cat.tipIn <= 0 && world.talks?.() && !world.busy?.() && !world.engaged?.();
+  /* off to give a lesson, ask for a name or point at a button. False when there is nothing to do, and then whatever it was at goes on */
+  const help = () => {
+    // at the start of the visit, and then once in a long while
+    if (cat.state !== 'go' && cat.teachIn <= 0 && world.talks?.() && !world.busy?.()) {
+      if ((cat.lesson = world.teach?.())) { cat.want = 'teach'; enter('go'); return true; }
+      cat.teachIn = 3; // no letter close enough
+    }
+    if (begging()) {
+      const [x] = world.invite(), at = world.ledges().find((k) => k.reach && k.l - 60 <= x && k.r + 60 >= x);
+      cat.begIn = between(45, 75);
+      if (at) { if (cat.ledge === at) enter('beg'); else travel(at, 'beg'); return true; }
+    }
+    if (cat.state === 'go' || !pointing()) return false;
+    cat.tip = world.tip?.();
+    cat.tipIn = cat.tip ? between(45, 90) : 3; // no button on screen yet
+    if (!cat.tip) return false;
+    if (cat.ledge === cat.tip.ledge) enter('seek'); else travel(cat.tip.ledge, 'seek');
+    return true;
+  };
 
   /* makes up its mind. Rests come after effort, and the ball and the mouse are only two of many ideas. */
   const decide = () => {
@@ -226,24 +256,11 @@ export function createCat(world, random = Math.random) {
       const at = ledges.filter((k) => k.reach).sort((a, b) => Math.abs((a.l + a.r) / 2 - cat.x) - Math.abs((b.l + b.r) / 2 - cat.x))[0];
       if (at) { if (cat.ledge === at) return enter('hail'); travel(at, 'hail'); cat.errand = true; return; }
     }
-    // at the start of the visit, and then once in a long while
-    if (cat.teachIn <= 0 && world.talks?.() && !world.busy?.() && (cat.lesson = world.teach?.())) { cat.want = 'teach'; return enter('go'); }
-    if (begging()) {
-      const [x] = world.invite(), at = ledges.find((k) => k.reach && k.l - 60 <= x && k.r + 60 >= x);
-      cat.begIn = between(45, 75);
-      if (at) return cat.ledge === at ? enter('beg') : travel(at, 'beg');
-    }
-    if (pointing()) {
-      if ((cat.tip = world.tip?.())) {
-        cat.tipIn = between(45, 90);
-        return cat.ledge === cat.tip.ledge ? enter('seek') : travel(cat.tip.ledge, 'seek');
-      }
-      cat.tipIn = 3; // no button on screen yet
-    }
+    if (help()) return;
     if (!cat.ledge && world.blocked(cat.x, cat.y)) return enter('walk');
     let next = cat.queue.shift();
     if (!next) {
-      const odds = [['walk', cat.ledge ? 8 : 22], ['sit', 12], ['groom', 12], ['rake', 11], ['climb', world.floor() === null ? 11 : 0], ['look', 7], ['stretch', 7], ['yawn', 5], ['nap', 6], ['loaf', 9], ['sneeze', 4], ['spin', cat.ledge ? 0 : 5], ['stalk', ball.torn ? 0 : 9], ['perch', ledges.length > (cat.ledge ? 1 : 0) ? (cat.ledge ? 7 : 16) : 0], ['down', cat.ledge ? 16 : 0], ['reach', cat.ledge?.reach ? 16 : 0], ['follow', mouse.on && mouse.idle < 5 ? 5 : 0], ['watch', 6]];
+      const odds = [['walk', cat.ledge ? 8 : 22], ['sit', 12], ['groom', 12], ['rake', 11], ['climb', world.floor() === null ? 18 : 0], ['look', 7], ['stretch', 7], ['yawn', 5], ['nap', 6], ['loaf', 9], ['sneeze', 4], ['knead', 8], ['scratch', 7], ['dance', 4], ['zoom', 5], ['stalk', ball.torn ? 0 : 9 + 22 * ball.wear], ['perch', ledges.length > (cat.ledge ? 1 : 0) ? (cat.ledge ? 7 : 16) : 0], ['down', cat.ledge ? 16 : 0], ['reach', cat.ledge?.reach ? 16 : 0], ['follow', mouse.on && mouse.idle < 5 ? 5 : 0], ['watch', 6]];
       for (const o of odds) o[1] *= mood(o[0]);
       let roll = random() * odds.reduce((sum, [, n]) => sum + n, 0);
       next = odds.find(([, n]) => (roll -= n) < 0)?.[0] ?? 'sit';
@@ -328,22 +345,26 @@ export function createCat(world, random = Math.random) {
       if (k === 1) cat.away = 'land';
     },
     walk: (dt) => steer(...cat.goal, 105, 0, dt) && 'next',
+    zoom: (dt) => (steer(...cat.goal, 330, 0, dt) ? 'look' : undefined), // no reason at all
     follow(dt) {
       if (!mouse.on) return 'next';
-      const [x, y] = [mouse.x - Math.sign(mouse.x - cat.x) * 60 * world.size(), mouse.y + 40 * world.size()];
-      if (steer(x, y, 150, 14, dt)) { face(mouse.x); if (mouse.idle > 1.2) return 'watch'; }
+      if (heel(mouse.x, mouse.y + 40 * world.size(), 72, 150, dt) && mouse.idle > 1.2) return 'watch';
     },
     chase(dt) {
       if (ball.torn) return 'look';
-      if (!ball.held) cat.span = LIMIT.chase; // it only gives up on a ball that somebody is holding
-      if (steer(...beside(), ball.held ? 210 : 240, 10, dt)) { face(ball.x); if (!ball.held) return random() < 0.5 ? 'pounce' : 'bat'; if (cat.t > 2.5) return 'watch'; }
-      else if (near() && !ball.held && cat.t > 0.5) return 'pounce';
+      if (ball.held) return heel(ball.x, ball.y + 16 * world.size(), 62, 210, dt) && cat.t > 2.5 ? 'watch' : undefined;
+      cat.there = false; // thrown, so down on all fours and after it
+      cat.span = LIMIT.chase; // it only gives up on a ball that somebody is holding
+      if (!near() && !steer(...beside(), 240, 10, dt)) return;
+      cat.speed = 0;
+      face(ball.x);
+      if (!behind(ball.x)) return random() < 0.5 ? 'pounce' : 'bat';
     },
     stalk(dt) {
       if (ball.torn) return 'look';
       if (ball.held) return 'chase';
       const far = Math.hypot(ball.x - cat.x, ball.y - cat.y) > 260 * world.size(); // trots up, then creeps the last bit
-      if (steer(...beside(), far ? 150 : 62, REACH * 1.1 * world.size(), dt) || (near() && cat.t > 0.8)) return 'pounce';
+      if (steer(...beside(), far ? 150 : 62, REACH * 1.1 * world.size(), dt) || (near() && cat.t > 0.8)) { face(ball.x); if (!behind(ball.x)) return 'pounce'; }
     },
     pounce() {
       const k = clamp((cat.t - 0.34) / 0.32, 0, 1); // a wiggle, then the jump
@@ -354,7 +375,7 @@ export function createCat(world, random = Math.random) {
       if (k === 1) return near() && !ball.held ? (random() < 0.6 ? 'maul' : 'bat') : 'look';
     },
     bat() {
-      face(ball.x);
+      if (!cat.stroke) face(ball.x, 1.2);
       if (!cat.stroke && cat.t > 0.28) { cat.stroke = 1; if (near() && !ball.held) push(between(260, 420), between(180, 420)); }
     },
     maul() { // both paws on it
@@ -362,20 +383,22 @@ export function createCat(world, random = Math.random) {
       const s = world.size(), n = Math.floor(cat.t / 0.17);
       if (n > cat.stroke) { cat.stroke = n; ball.vx = (n % 2 ? 1 : -1) * 46 * s; ball.vy = 0; }
       if (cat.t > cat.span - 0.12) {
-        ball.wear++;
-        // most games end some other way: it gets bored, falls asleep on it, or rolls it off somewhere
+        if (random() < 0.1 + 0.55 * ball.wear) return 'tear';
+        ball.wear = Math.min(1, ball.wear + 0.15);
+        // or the game ends some other way: it gets bored, falls asleep on it, or rolls it off somewhere
         let roll = random();
-        if ((roll -= ball.wear > 1 ? 0.14 : 0) < 0) return 'tear';
-        if ((roll -= 0.18) < 0) return 'hug';
-        if ((roll -= 0.22) < 0) return 'dribble';
+        if ((roll -= 0.3) < 0) return 'hug';
+        if ((roll -= 0.27) < 0) return 'dribble';
         if ((roll -= 0.16) < 0) return 'yawn';
         push(between(200, 380), between(140, 320));
+        return 'look';
       }
     },
     hug() { ball.vx = ball.vy = 0; if (!near() || ball.held) return 'look'; },
     dribble(dt) { // pushes it along with its nose
       const s = world.size();
       if (ball.held || !near()) return 'look';
+      if (behind(cat.goal[0])) return 'sit'; // up against the end of the room
       if (steer(...cat.goal, 95, 0, dt)) return 'sit';
       ball.vx = ball.vy = 0;
       ball.x += (cat.x + cat.dir * 52 * s - ball.x) * (1 - Math.exp(-dt * 10));
@@ -469,19 +492,19 @@ export function createCat(world, random = Math.random) {
       if (cat.t > 0.35 && !ball.torn) { ball.torn = 0.001; ball.vx = ball.vy = 0; }
     },
     reach() { claws(0.25, cat.x, cat.y - 92 * world.size()); },
-    watch() { if (cat.t > 0.8) return; if (mouse.on) face(mouse.x); else if (ball.held) face(ball.x); }, // one look, then it stares at nothing
+    watch() { if (cat.t > 0.8) return; if (mouse.on) face(mouse.x, 1.2); else if (ball.held) face(ball.x, 1.2); }, // one look, then it stares at nothing
     seek(dt) { // along the edge or the floor, to where the button is
       if (world.engaged() || cat.ledge !== cat.tip.ledge) return 'look';
-      if (steer(cat.tip.x - cat.dir * 32 * world.size(), cat.y, 120, 6, dt)) return 'show';
+      if (steer(...cat.goal, 120, 6, dt)) return 'show';
     },
-    show() { if (world.engaged()) return 'look'; }, // they have seen it, or are busy
+    show() { if (world.engaged()) return 'look'; face(cat.tip.x); }, // they have seen it, or are busy
     beg() { // taps the empty box, then looks up at you
       if (!world.invite?.()) cat.t = cat.span;
       else face(world.invite()[0]);
     },
   };
   /* what follows when the time is simply up */
-  const THEN = { nap: 'stretch', climb: 'claw', claw: 'drop', drop: 'look', pounce: 'look', bat: 'look', maul: 'sit', rake: 'sit', chase: 'sit', near: 'look', crouch: 'leap', leap: 'land', scale: 'look', mount: 'look', slip: 'look', fumble: 'look', tangled: 'sit', tear: 'proud', proud: 'sit', startle: 'chase', hail: 'reach', reach: 'sit', seek: 'look', show: 'sit', teach: 'sit', cheer: 'sit', hug: 'stretch', dribble: 'sit', belly: 'sit', spin: 'sit', leave: 'leave' };
+  const THEN = { nap: 'stretch', climb: 'claw', claw: 'drop', drop: 'look', pounce: 'look', bat: 'look', maul: 'sit', rake: 'sit', chase: 'sit', near: 'look', crouch: 'leap', leap: 'land', scale: 'look', mount: 'look', slip: 'look', fumble: 'look', tangled: 'sit', tear: 'proud', proud: 'sit', startle: 'chase', hail: 'reach', reach: 'sit', seek: 'look', show: 'sit', teach: 'sit', cheer: 'sit', hug: 'stretch', dribble: 'sit', belly: 'sit', knead: 'sit', dance: 'sit', scratch: 'sit', zoom: 'look', leave: 'leave' };
 
   return {
     cat, ball, mouse,
@@ -493,13 +516,14 @@ export function createCat(world, random = Math.random) {
       cat.asked = 0;
       if (cat.state === 'nap') return enter('startle'); // woken by a flying ball
       if (random() > cat.interest) return;
+      ball.wear = Math.min(1, ball.wear + 0.15); // a game makes it wild
       cat.interest = Math.max(0.2, cat.interest - 0.35); // the novelty wears off, then comes back
       enter('chase', between(2.5, 5));
     },
     /* a name has been knitted: go up, wave, and try it out with the claws */
-    greet() { cat.ask = true; if (['sit', 'look', 'walk', 'go', 'rake', 'groom', 'nap', 'yawn', 'stretch', 'watch', 'loaf', 'spin', 'sneeze', 'follow', 'stalk', 'chase'].includes(cat.state)) decide(); },
+    greet() { cat.ask = true; if (['sit', 'look', 'walk', 'go', 'rake', 'groom', 'nap', 'yawn', 'stretch', 'watch', 'loaf', 'knead', 'dance', 'scratch', 'zoom', 'sneeze', 'follow', 'stalk', 'chase'].includes(cat.state)) decide(); },
     pet() {
-      if (['leap', 'mount', 'slip', 'fumble', 'tangled', 'scale', 'crouch', 'arrive', 'leave', 'drop', 'startle', 'beg', 'belly'].includes(cat.state)) return;
+      if (['leap', 'mount', 'slip', 'fumble', 'tangled', 'scale', 'crouch', 'arrive', 'leave', 'drop', 'startle', 'beg', 'belly', 'pounce', 'tear'].includes(cat.state)) return;
       cat.pets = cat.petted < 7 ? cat.pets + 1 : 1;
       cat.petted = 0;
       if (cat.pets >= 3) { cat.pets = 0; enter('belly'); } else enter('pet', 2.4); // keep going and it rolls over
@@ -561,9 +585,10 @@ export function createCat(world, random = Math.random) {
     step(dt, quiet = false) {
       cat.t += dt; cat.turned += dt; cat.asked += dt; cat.petted += dt; cat.begIn -= dt; cat.tipIn -= dt; cat.teachIn -= dt; mouse.idle += dt;
       cat.interest = Math.min(1, cat.interest + dt * 0.04);
+      if (!ball.torn) ball.wear = Math.min(1, ball.wear + dt / 110);
       // with motion off it only ever sits, unless you play with it
       if (quiet && !['chase', 'pet', 'leave', 'arrive', 'sit'].includes(cat.state)) { cat.path = []; cat.cling = false; cat.state = 'sit'; cat.t = 0; cat.lift = 0; }
-      if (!quiet && TIRED.has(cat.state) && cat.t > 0.6 && (begging() || (cat.state !== 'go' && pointing()))) decide();
+      if (!quiet && TIRED.has(cat.state) && cat.t > 0.6) help();
       if (!quiet && TIRED.has(cat.state) && world.share?.() >= STEPS[cat.step] && world.talks() && !world.busy() && !world.blocked(cat.x, cat.y)) {
         while (world.share() >= STEPS[cat.step]) cat.step++;
         enter('cheer');

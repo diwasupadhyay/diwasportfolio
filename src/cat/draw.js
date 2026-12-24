@@ -32,7 +32,7 @@ const wave = (t, speed) => Math.sin(t * speed * 6.283);
 /* what its face says: ears from -1 flat back to 1 pricked, pupils from 0 slit to 1 round, fur on end */
 const MOOD = {
   chase: [0.6, 0.8], stalk: [0.3, 1], pounce: [0.4, 1], crouch: [0.7, 0.7], bat: [0.5, 1], maul: [-0.7, 1], tear: [-1, 1], watch: [0.8, 0.5], look: [0.6, 0.3],
-  startle: [-1, 1, 1], beg: [0.8, 1], show: [0.8, 1], teach: [0.8, 0.8], cheer: [0.9, 0.8], slip: [-0.9, 1], fumble: [-0.9, 1], tangled: [-0.6, 0.9], mount: [0.2, 0.6], hug: [-0.2, 0], dribble: [0.4, 0.9], loaf: [0.1, 0.1], belly: [-0.2, 0], spin: [0.5, 1], sneeze: [-0.7, 0.2], hoist: [0.5, 1], duck: [-0.3, 0.6], hail: [0.8, 0.8], follow: [0.6, 0.5], leap: [-0.5, 0.6], rake: [-0.4, 0.5], nap: [-0.3, 0], pet: [-0.2, 0], proud: [0.4, 0],
+  startle: [-1, 1, 1], beg: [0.8, 1], show: [0.8, 1], teach: [0.8, 0.8], cheer: [0.9, 0.8], slip: [-0.9, 1], fumble: [-0.9, 1], tangled: [-0.6, 0.9], mount: [0.2, 0.6], hug: [-0.2, 0], dribble: [0.4, 0.9], loaf: [0.1, 0.1], belly: [-0.2, 0], zoom: [-0.5, 1], knead: [0.1, 0.6], dance: [0.9, 0.9], scratch: [-0.6, 0.4], sneeze: [-0.7, 0.2], hoist: [0.5, 1], duck: [-0.3, 0.6], hail: [0.8, 0.8], follow: [0.6, 0.5], leap: [-0.5, 0.6], rake: [-0.4, 0.5], nap: [-0.3, 0], pet: [-0.2, 0], proud: [0.4, 0],
 };
 /* the pose it is heading for, `t` seconds into what it is doing */
 /* how far below the edge it still is, `t` seconds into climbing up or slipping down */
@@ -50,9 +50,10 @@ const give = (state, t, far) => {
   if (state === 'sneeze' && t > 0.62) { const a = Math.exp(-(t - 0.62) * 8) * Math.cos((t - 0.62) * 18); return [1 + a * 0.1, 1 - a * 0.12]; }
   return [1, 1];
 };
-const poseFor = (state, t, clock, phase, speed, { k: far = 0, cling = false, how = 0, hop = null } = {}) => {
+const poseFor = (state, t, clock, phase, speed, { k: far = 0, there = false, cling = false, how = 0, hop = null } = {}) => {
   switch (state) {
-    case 'walk': case 'go': case 'seek': case 'follow': case 'chase': case 'run': case 'stalk': {
+    case 'walk': case 'go': case 'seek': case 'follow': case 'chase': case 'run': case 'zoom': case 'stalk': {
+      if (there && state === 'chase') { const w = wave(t, 1.7); return { ...REAR, cx: 43 + w * 5, cy: -84 - w * 15, dx: 42 - w * 5, dy: -84 + w * 15, tilt: -0.24, sway: 0.24 }; } // up on its hind legs, after the ball in your hand
       if (speed < 6) return state === 'chase' || state === 'stalk' ? { ...STAND, y: -54, sway: 0.22 } : STAND;
       if (state === 'stalk' && speed < 100) return stride({ ...STAND, hy: -29, sy: -25, x: 42, y: -34, tail: 3.0, curl: 0.05, sway: 0.16 }, phase, 30, 7);
       return speed > 165 ? stride({ ...STAND, x: 43, y: -53, tail: 2.9, curl: 0.12 }, phase, 56, 15, true) : stride(STAND, phase, 37, 9);
@@ -90,7 +91,9 @@ const poseFor = (state, t, clock, phase, speed, { k: far = 0, cling = false, how
     case 'dribble': return stride({ ...STAND, x: 40, y: -43, sy: -34, tilt: 0.28 }, phase, 33, 8);
     case 'loaf': return { ...LOAF, eyes: 1, y: -27, x: 27, tilt: wave(clock, 0.11) * 0.08 };
     case 'belly': { const w = wave(t, 1.1); return { ...STAND, hx: -20, hy: -21, sx: 14, sy: -21, x: 35, y: -21, ax: -28 + w * 2, ay: 9 + w * 5, bx: -14 - w * 2, by: 12 - w * 5, cx: 10 + w * 3, cy: 10 - w * 6, dx: 23 - w * 3, dy: 8 + w * 6, arch: 5, tilt: 1.15 + w * 0.1, tail: 2.9, curl: 0.16, sway: 0.2, eyes: 0, roll: 1 }; }
-    case 'spin': return { ...stride({ ...STAND, hx: -23, sx: 17 }, t * 2.4, 32, 9), x: 27, y: -43, tilt: 0.3, tail: 1.9, curl: 0.62, sway: 0.1 }; // nearly got it
+    case 'knead': { const w = wave(t, 1.5); return { ...SIT, sy: -38, x: 27, y: -58, eyes: 0, tilt: 0.16 + w * 0.04, cx: 30, cy: -Math.max(0, w) * 13, dx: 42, dy: -Math.max(0, -w) * 13, tail: 2.4, curl: 0.3, sway: 0.2 }; } // making biscuits
+    case 'dance': { const w = wave(t, 1.3); return { ...SIT, eyes: 0, x: 15 + w * 7, y: -71 - Math.abs(w) * 4, tilt: w * 0.3, cx: 28, cy: -Math.max(0, w) * 38, dx: 36, dy: -Math.max(0, -w) * 38, tail: 2.5, curl: 0.3, sway: 0.34 }; }
+    case 'scratch': { const w = wave(t, 5); return { ...SIT, eyes: 0, x: 12, y: -64, sx: 11, sy: -42, tilt: -0.5 + w * 0.05, ax: -14 + w * 3, ay: -55 + w * 7, tail: 2.95 }; } // hind foot, behind the ear
     case 'sneeze': return t < 0.62 ? { ...SIT, y: -72 - 5 * t, x: 12, tilt: -0.5 * t, eyes: 0.35, mouth: t * 0.6 } : t < 0.84 ? { ...SIT, sx: 11, sy: -41, x: 27, y: -53, tilt: 0.55, eyes: 0, mouth: 0.9, tail: 2.5 } : { ...SIT, tilt: wave(t, 5) * 0.12 * Math.max(0, 1.2 - t) * 3 };
     case 'show': if (how === 'up') return poseFor('teach', t, clock, phase, speed); // or else tapping over the edge, like this
     // falls through
@@ -156,18 +159,18 @@ const mitten = (ctx, [x, y, colour], face) => {
 };
 
 const CALM = new Set(['sit', 'nap', 'watch', 'loaf', 'look']);
-const QUICK = new Set(['leap', 'land', 'crouch', 'run', 'chase', 'pounce', 'hoist', 'duck', 'startle', 'drop', 'spin', 'sneeze', 'mount', 'slip', 'fumble', 'tangled']);
+const QUICK = new Set(['leap', 'land', 'crouch', 'run', 'zoom', 'chase', 'pounce', 'hoist', 'duck', 'startle', 'drop', 'dance', 'scratch', 'knead', 'sneeze', 'mount', 'slip', 'fumble', 'tangled']);
 
 export function createSkin() {
   const pose = { ...SIT };
-  let turn = 0, phase = 0, walked = 0, clock = 0, blink = 3, gx = 0, gy = 0;
+  let turn = 0, droop = 1, phase = 0, walked = 0, clock = 0, blink = 3, gx = 0, gy = 0;
   let wool = null, owed = 0, wait = 0, lid = 1, slow = 0.13, flick = 2, ear = 1, swish = 4;
 
   /* gaze: where it is looking, from its head, in px. edge: how thick an outline it needs, for when it sits on
      something dark. Returns how many ms can pass before it is worth drawing again. */
   return (ctx, cat, dt, scale, { gaze = null, edge = 0, shadow = null } = {}) => {
     const state = cat.act ?? cat.state, calm = CALM.has(state) && cat.t > 0.6;
-    if (cat.snap) { turn = 0; for (const [key, v] of Object.entries(poseFor(state, 0, clock, phase, 0, cat))) pose[key] = v; cat.snap = false; owed = wait = 1; } // handed over, so no turning round
+    if (cat.snap) { turn = 0; for (const [key, v] of Object.entries(poseFor(state, 0, clock, phase, 0, cat))) pose[key] = v; droop = pose.face < 0.5 || pose.tail > 2.9 ? 1 : -1; cat.snap = false; owed = wait = 1; } // handed over, so no turning round
     owed += dt;
     if (!QUICK.has(state) && owed * 1000 < wait - 6) return wait;
     dt = Math.min(owed, 0.1);
@@ -180,7 +183,8 @@ export function createSkin() {
     const want = poseFor(state, cat.t, clock, phase, cat.speedNow, cat);
     const k = 1 - Math.exp(-dt * (state === 'hoist' || state === 'duck' ? 60 : moved || state === 'leap' ? 30 : 15));
     for (const key of KEYS) pose[key] += ((key === 'ear' ? ears : key === 'pupil' ? pupil : key === 'puff' ? puff : want[key]) - pose[key]) * k;
-    turn = turn ? turn + ((state === 'spin' && cat.t % 0.56 > 0.28 ? -cat.dir : cat.dir) - turn) * (1 - Math.exp(-dt * 16)) : cat.dir;
+    droop += ((want.face < 0.5 || want.tail > 2.9 ? 1 : -1) - droop) * k; // the tail hangs down or stands up, and swings from one to the other
+    turn = turn ? turn + (cat.dir - turn) * (1 - Math.exp(-dt * 16)) : cat.dir;
     // quick blinks, and slow ones when it feels at home. Ears and tail have small ideas of their own
     if (pose.face < 0.5) turn = cat.dir; // seen from behind there is nothing to turn
     blink -= dt; flick -= dt; swish -= dt;
@@ -213,7 +217,7 @@ export function createSkin() {
     const tail = [[x, y]];
     for (let i = 1; i <= 8; i++) {
       a += p.curl * 0.55 + Math.sin(clock * 2.6 - i * 0.6) * p.sway + Math.sin(clock * 9 - i * 0.7) * lash * (i / 8);
-      x += Math.cos(a) * 7.2; y = Math.min(back ? 24 : -4, y + Math.sin(a) * 7.2 * (back ? 1 : -1) * (p.tail > 2.9 ? -1 : 1));
+      x += Math.cos(a) * 7.2; y = Math.min(28 * wide - 4, y + Math.sin(a) * 7.2 * droop);
       tail.push([x, y]);
     }
     const raised = p.cy < -40 && !back;

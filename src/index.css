@@ -153,7 +153,7 @@ html { scroll-padding-bottom: 96px; } /* keyboard focus stays clear of the menu 
 .dock-cat button { will-change: transform; }
 .dock-cat canvas { position: absolute; max-width: none; pointer-events: none; }
 :is([data-cat="hero"], [data-cat="foot"]) .dock-cat :is(button, p) { visibility: hidden; }
-.dock-cat p { width: max-content; max-width: min(17rem, 78vw); text-wrap: balance; pointer-events: none; position: absolute; left: 0; bottom: 58px; background: var(--butter); color: var(--green); font-weight: 700; padding: 0.4rem 0.8rem; font-size: 1rem; }
+.dock-cat p { width: max-content; max-width: min(17rem, 78vw); text-wrap: balance; pointer-events: none; position: absolute; left: 0; bottom: 66px; background: var(--butter); box-shadow: 0 0 0 2px var(--green); color: var(--green); font-weight: 700; padding: 0.4rem 0.8rem; font-size: 1rem; }
 .dock-cat p:empty { display: none; }
 @media (max-width: 640px) {
   .dock-wide { display: none; }
