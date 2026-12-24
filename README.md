@@ -1,22 +1,15 @@
 # Diwas Upadhyay — Portfolio
 
-Personal developer portfolio built with React, Vite, Tailwind CSS, and Framer Motion.
+Personal developer portfolio built with React 19, Vite 7 and Tailwind CSS v4.
 
-## Tech Stack
+## What is in it
 
-- **React 19** + **Vite 7** — fast dev & build
-- **Tailwind CSS v4** — utility-first styling
-- **Framer Motion** — animations & transitions
-- **Canvas API** — interactive cat & yarn game
+- A knitted name on canvas that unravels into one length of yarn running down the page
+- A cat that lives in the hero, the menu bar and the footer
+- Project cards with small interactive demos, made with sample data
+- "Knit your name" and the old Konami code (↑↑↓↓←→←→)
 
-## Features
-
-- Animated hero with scroll-aware progress bar cat
-- Glassmorphic project cards with hover effects
-- Interactive cat & yarn ball game in the footer
-- Konami code easter egg (↑↑↓↓←→←→)
-- Particle effects, aurora blobs, and mouse spotlight
-- Fully responsive
+Content lives in `src/data.js`. Check the cat's behaviour with `node src/cat/brain.test.js`.
 
 ## Getting Started
 
@@ -38,7 +31,7 @@ Deployed on [Netlify](https://netlify.com). The `netlify.toml` config is include
 - [Brittany Chiang](https://brittanychiang.com) — layout & design inspiration
 - [Vite](https://vite.dev) — build tooling
 - [Tailwind CSS](https://tailwindcss.com) — styling
-- [Framer Motion](https://motion.dev) — animations
+- [React Bits](https://reactbits.dev) — variable proximity text
 
 ---
 

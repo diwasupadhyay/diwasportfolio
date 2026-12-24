@@ -1,3 +1,4 @@
+import { calm } from '@/knit/useFabric';
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 const KONAMI = [
@@ -131,7 +132,7 @@ const KonamiCatShower = () => {
         style={{
           position: 'fixed',
           inset: 0,
-          background: active ? 'rgba(5,13,26,0.55)' : 'rgba(5,13,26,0)',
+          background: active ? 'rgba(11,59,48,0.82)' : 'rgba(11,59,48,0)',
           transition: 'background 0.6s ease',
           zIndex: -1,
         }}
@@ -146,16 +147,15 @@ const KonamiCatShower = () => {
           transform: `translateX(-50%) translateY(${active ? '0' : '-40px'})`,
           opacity: active ? 1 : 0,
           transition: 'all 0.5s ease 0.3s',
-          fontFamily: '"Fira Code", monospace',
-          fontSize: 20,
-          color: '#60a5fa',
-          letterSpacing: '0.05em',
-          textShadow: '0 0 20px rgba(96,165,250,0.5)',
+          fontFamily: '"Familjen Grotesk", sans-serif',
+          fontSize: 24,
+          fontWeight: 700,
+          color: '#ffc83d',
           zIndex: 2,
           whiteSpace: 'nowrap',
         }}
       >
-        🐱 meow! you found the secret!
+        Meow! You found the secret
       </div>
 
       {/* Splat cats — thrown from edges */}
@@ -189,26 +189,13 @@ const KonamiCatShower = () => {
                 top: active ? `${splat.y}%` : splat.oy,
                 opacity: active ? 1 : 0,
                 transform: `rotate(${splat.rotation}deg) scale(1)`,
-                animation: active
+                animation: active && !calm()
                   ? `${animName} 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${splat.delay}ms both`
                   : 'none',
                 transition: active ? 'none' : 'opacity 0.6s ease',
                 zIndex: 1,
               }}
             >
-              {/* Paint splatter glow */}
-              {landed && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: -14,
-                    borderRadius: '50%',
-                    background: 'radial-gradient(circle, rgba(96,165,250,0.15) 30%, transparent 70%)',
-                    filter: 'blur(10px)',
-                    animation: 'splatPulse 3s ease-in-out infinite',
-                  }}
-                />
-              )}
               <img
                 src={splat.url}
                 alt="cat"
@@ -216,7 +203,7 @@ const KonamiCatShower = () => {
                 onError={(e) => {
                   if (!e.target.dataset.retried) {
                     e.target.dataset.retried = '1';
-                    e.target.src = `https://placekitten.com/${140 + (parseInt(splat.id.split('-')[1]) || 0) * 5}/${140}`;
+                    e.target.src = '/yarn.svg';
                   }
                 }}
                 style={{
@@ -224,8 +211,8 @@ const KonamiCatShower = () => {
                   height: splat.size,
                   objectFit: 'cover',
                   borderRadius: '50%',
-                  border: '2px solid rgba(96,165,250,0.25)',
-                  boxShadow: '0 0 20px rgba(96,165,250,0.25), 0 8px 32px rgba(0,0,0,0.5)',
+                  border: '6px solid #f8f7f2',
+                  background: '#ffc83d',
                   position: 'relative',
                 }}
               />
@@ -236,15 +223,13 @@ const KonamiCatShower = () => {
                     bottom: -22,
                     left: '50%',
                     transform: `translateX(-50%) rotate(${-splat.rotation}deg)`,
-                    fontFamily: '"Fira Code", monospace',
-                    fontSize: 10,
-                    color: '#60a5fa',
-                    background: 'rgba(5,13,26,0.95)',
+                    fontFamily: '"Familjen Grotesk", sans-serif',
+                    fontSize: 14,
+                    color: '#ffc83d',
+                    background: '#0b3b30',
                     padding: '3px 8px',
                     borderRadius: 6,
-                    border: '1px solid rgba(96,165,250,0.15)',
                     whiteSpace: 'nowrap',
-                    boxShadow: '0 2px 12px rgba(0,0,0,0.4)',
                     opacity: landed ? 1 : 0,
                     transition: 'opacity 0.3s ease',
                   }}
@@ -264,16 +249,15 @@ const KonamiCatShower = () => {
           bottom: 24,
           left: '50%',
           transform: 'translateX(-50%)',
-          opacity: active ? 0.5 : 0,
+          opacity: active ? 1 : 0,
           transition: 'opacity 0.5s ease 2s',
-          fontFamily: '"Fira Code", monospace',
-          fontSize: 11,
-          color: '#8892b0',
-          letterSpacing: '0.05em',
+          fontFamily: '"Familjen Grotesk", sans-serif',
+          fontSize: 15,
+          color: '#f8f7f2',
           zIndex: 2,
         }}
       >
-        click anywhere to dismiss
+        Click anywhere to close
       </div>
     </div>
   );
