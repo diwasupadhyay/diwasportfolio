@@ -123,10 +123,10 @@ export default function Critters({ room, label, marks, open, ground = 0, shadow,
     // in the footer it stays while its feet are above the bar, and comes back once the floor is
     const wanted = () => {
       if (!latest.current.open()) return false;
-      if (!ground || cat.ask || cat.errand) return true;
+      if (!ground || cat.ask || cat.errand || (!home && document.activeElement === field)) return true;
       const y = dock()[1];
-      if (home || cat.state === 'leave') return floor() < y - 38; // level with the end of the page
-      return cat.state === 'arrive' || (Math.abs(cat.y - floor()) < 4 ? cat.y < y - 28 : cat.y < y + 16);
+      if (home || cat.state === 'leave') return floor() < y + 8; // its floor has all but cleared the bar
+      return cat.state === 'arrive' || (cat.y < y + 32);
     };
     const say = (text) => { if (text !== word) { word = text; setSays(text); } };
     // lost sight of it in mid air? Then it climbs up from behind the bar

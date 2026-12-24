@@ -39,8 +39,9 @@ const makeRoom = (canvas, text, marks, space) => ({ still }) => {
     loops: () => marks.current.snags.length > 0,
     left(total) {
       const box = canvas.current.getBoundingClientRect();
-      const p = still || text.current !== 'HELLO' ? 1 : // somebody is typing, so finish the row
-         Math.min(1, Math.max(0, (window.innerHeight - box.top) / (area.height - 8))) ** 1.5; // done at the end of the page
+      const typing = document.activeElement?.closest('.knit-name');
+      const p = still || typing || text.current !== 'HELLO' ? 1 : // somebody is typing, so finish the row
+         Math.min(1, Math.max(0, (window.innerHeight - box.top) / (area.height - 110))) ** 1.5; // done just short of the end of the page
       const knitted = p > 0.985 ? 1 : p;
       const end = looseEnd(total * knitted, cols, cell);
       Object.assign(loose.foot, { x: end.x, y: box.top + window.scrollY + end.y, wound: knitted, on: knitted > 0 && knitted < 1 });

@@ -148,6 +148,8 @@ html { scroll-padding-bottom: 96px; } /* keyboard focus stays clear of the menu 
 .dock-links .dock-resume { background: var(--green); color: var(--chalk); }
 .dock-resume:hover { text-decoration: underline; }
 .dock-toggle, .dock-sheet { display: none; }
+/* with the keyboard up, the bar would sit on the name box and the cat */
+@media (hover: none) { body:has(input:not([type="range"]):focus, textarea:focus) .dock { visibility: hidden; } body:has(input:focus, textarea:focus) .dock-cat * { visibility: hidden; } }
 .dock-cat { position: absolute; left: 13px; right: 13px; bottom: 100%; height: 0; }
 .dock-cat button { position: absolute; bottom: 0; display: block; padding: 0; border: 0; background: none; width: 32px; height: 34px; translate: -50% 0; }
 .dock-cat button { will-change: transform; }
